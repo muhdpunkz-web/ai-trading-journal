@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>AI Trading Journal</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#26364b;--muted:#9aabc0;--text:#eef4fb;--accent:#62a7ff;--green:#36c995;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1100px;margin:auto;padding:24px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}h1{font-size:clamp(24px,4vw,34px);margin:0}p{color:var(--muted);margin:6px 0}.tag{font-size:12px;color:#b7d7ff;border:1px solid #315783;padding:5px 9px;border-radius:20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.card small{color:var(--muted)}.value{font-size:25px;font-weight:700;margin-top:7px}.panel{margin-top:14px}h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:12px;color:var(--muted)}input,select,textarea{width:100%;background:#0c1625;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;font:inherit;min-width:0}button{border:0;border-radius:9px;background:var(--accent);color:#071321;font-weight:700;padding:10px 14px;cursor:pointer}button.secondary{background:#26384e;color:var(--text)}button.danger{background:#542c37;color:#ffd9df}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:780px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:12px;color:var(--muted)}td{font-size:14px}.positive{color:var(--green)}.negative{color:var(--red)}.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.filters input,.filters select{max-width:220px}.empty{text-align:center;color:var(--muted);padding:25px}.note{font-size:12px;color:var(--muted);margin-top:14px}.hidden{display:none!important}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,1fr)}main{padding:18px 12px 36px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.value{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><h1>AI Trading Journal</h1><p>Track every trade. Learn from every session.</p></div><span class="tag">PERSONAL JOURNAL</span></header>
+<section class="stats">
+<div class="card"><small>Total trades</small><div class="value" id="total">0</div></div>
+<div class="card"><small>Win rate</small><div class="value" id="winrate">0%</div></div>
+<div class="card"><small>Net P&amp;L</small><div class="value" id="net">$0.00</div></div>
+<div class="card"><small>Average R</small><div class="value" id="avgr">0.00R</div></div>
+</section>
+<section class="panel">
+<h2 id="formtitle">Add a trade</h2>
+<form id="tradeform">
+<input type="hidden" id="editid">
+<div class="grid">
+<div class="field"><label for="date">Date</label><input id="date" type="date" required></div>
+<div class="field"><label for="symbol">Symbol</label><input id="symbol" placeholder="MNQ, XAUUSD, BTC..." required></div>
+<div class="field"><label for="side">Direction</label><select id="side"><option>Long</option><option>Short</option></select></div>
+<div class="field"><label for="status">Status</label><select id="status"><option>Closed</option><option>Open</option></select></div>
+<div class="field"><label for="entry">Entry price</label><input id="entry" type="number" step="any" required></div>
+<div class="field"><label for="stop">Stop loss</label><input id="stop" type="number" step="any"></div>
+<div class="field"><label for="target">Target price</label><input id="target" type="number" step="any"></div>
+<div class="field"><label for="exit">Exit price</label><input id="exit" type="number" step="any"></div>
+<div class="field"><label for="qty">Quantity / contracts</label><input id="qty" type="number" min="0" step="any" value="1" required></div>
+<div class="field"><label for="multiplier">Point value / multiplier ($)</label><input id="multiplier" type="number" min="0" step="any" value="1" required></div>
+<div class="field"><label for="fees">Fees ($)</label><input id="fees" type="number" min="0" step="any" value="0"></div>
+<div class="field"><label for="setup">Setup / strategy</label><input id="setup" placeholder="ORB, FVG, breakout..."></div>
+</div>
+<div class="field" style="margin-top:12px"><label for="notes">Notes</label><textarea id="notes" rows="2" placeholder="Reason for entry, emotions, lessons..."></textarea></div>
+<div class="actions"><button type="submit" id="savebtn">Save trade</button><button type="button" class="secondary hidden" id="cancel">Cancel edit</button></div>
+</form>
+<p class="note">P&amp;L = (exit − entry) × quantity × point value for Long; reversed for Short; fees are deducted. Open trades are excluded from realized statistics.</p>
+</section>
+<section class="panel">
+<div class="top" style="margin-bottom:12px"><h2 style="margin:0">Trade history</h2><div class="actions" style="margin:0"><button class="secondary" id="export">Export CSV</button><button class="danger" id="clear">Clear all</button></div></div>
+<div class="filters"><input id="search" placeholder="Search symbol or setup"><select id="filter"><option value="All">All trades</option><option>Open</option><option>Closed</option></select></div>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Exit</th><th>Status</th><th>P&amp;L</th><th>R</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">No trades yet. Add your first trade above.</div></div>
+</section>
+<p class="note">Your journal is stored in this browser on this device. Export CSV regularly as a backup. This app does not sync across devices.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), key='ai-trading-journal-v1';
+let trades=[];try{trades=JSON.parse(localStorage.getItem(key)||'[]')}catch{trades=[]}
+const num=id=>{const v=$(id).value;return v===''?null:Number(v)};
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n||0);
+function calc(t){if(t.status!=='Closed'||t.exit==null)return null;const sign=t.side==='Long'?1:-1;return (t.exit-t.entry)*sign*t.qty*t.multiplier-(t.fees||0)}
+function risk(t){if(t.stop==null)return null;return Math.abs(t.entry-t.stop)*t.qty*t.multiplier}
+function rmult(t){const p=calc(t),r=risk(t);return p===null||!r?null:p/r}
+function persist(){localStorage.setItem(key,JSON.stringify(trades));render()}
+function render(){
+ const closed=trades.filter(t=>t.status==='Closed'&&calc(t)!==null), wins=closed.filter(t=>calc(t)>0).length, net=closed.reduce((s,t)=>s+calc(t),0), rs=closed.map(rmult).filter(x=>x!==null);
+ $('total').textContent=trades.length;$('winrate').textContent=(closed.length?wins/closed.length*100:0).toFixed(1)+'%';$('net').textContent=money(net);$('net').className='value '+(net>=0?'positive':'negative');$('avgr').textContent=(rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:0).toFixed(2)+'R';
+ const q=$('search').value.toLowerCase(),f=$('filter').value;
+ const shown=trades.filter(t=>(f==='All'||t.status===f)&&(!q||(t.symbol+' '+t.setup).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
+ $('rows').innerHTML=shown.map(t=>{const p=calc(t),r=rmult(t);return '<tr><td>'+esc(t.date)+'</td><td><b>'+esc(t.symbol)+'</b></td><td>'+esc(t.side)+'</td><td>'+t.entry+'</td><td>'+(t.exit??'—')+'</td><td>'+t.status+'</td><td class="'+(p===null?'':p>=0?'positive':'negative')+'">'+(p===null?'—':money(p))+'</td><td>'+(r===null?'—':r.toFixed(2)+'R')+'</td><td><button class="secondary" data-edit="'+t.id+'">Edit</button> <button class="danger" data-del="'+t.id+'">Delete</button></td></tr>'}).join('');
+ $('empty').classList.toggle('hidden',shown.length>0);
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('date').value=new Date().toISOString().slice(0,10);
+$('tradeform').addEventListener('submit',e=>{e.preventDefault();const id=$('editid').value;const t={id:id||String(Date.now()),date:$('date').value,symbol:$('symbol').value.trim().toUpperCase(),side:$('side').value,status:$('status').value,entry:num('entry'),stop:num('stop'),target:num('target'),exit:num('exit'),qty:num('qty'),multiplier:num('multiplier'),fees:num('fees')||0,setup:$('setup').value.trim(),notes:$('notes').value.trim()};if(t.status==='Closed'&&t.exit===null){alert('Please enter an exit price for a closed trade.');return}if(t.qty<=0||t.multiplier<0){alert('Check quantity and point value.');return}if(id)trades=trades.map(x=>x.id===id?t:x);else trades.push(t);persist();resetForm()});
+function resetForm(){$('tradeform').reset();$('date').value=new Date().toISOString().slice(0,10);$('qty').value=1;$('multiplier').value=1;$('fees').value=0;$('editid').value='';$('formtitle').textContent='Add a trade';$('savebtn').textContent='Save trade';$('cancel').classList.add('hidden')}
+$('cancel').onclick=resetForm;
+$('rows').addEventListener('click',e=>{const id=e.target.dataset.edit||e.target.dataset.del;if(!id)return;const t=trades.find(x=>x.id===id);if(e.target.dataset.del){if(confirm('Delete this trade?')){trades=trades.filter(x=>x.id!==id);persist()}}else{for(const k of ['date','symbol','side','status','entry','stop','target','exit','qty','multiplier','fees','setup','notes'])$(k).value=t[k]??'';$('editid').value=id;$('formtitle').textContent='Edit trade';$('savebtn').textContent='Update trade';$('cancel').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}});
+$('search').oninput=render;$('filter').onchange=render;
+$('clear').onclick=()=>{if(confirm('Permanently clear all trades stored in this browser?')){trades=[];persist()}};
+$('export').onclick=()=>{const cols=['date','symbol','side','status','entry','stop','target','exit','qty','multiplier','fees','setup','notes','pnl','rMultiple'];const lines=[cols.join(','),...trades.map(t=>cols.map(k=>{let v=k==='pnl'?calc(t):k==='rMultiple'?rmult(t):t[k];return '"'+String(v??'').replace(/"/g,'""')+'"'}).join(','))];const blob=new Blob([lines.join('\n')],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='trading-journal.csv';a.click();URL.revokeObjectURL(url)};
+render();
+</script>
+</body></html>
